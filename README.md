@@ -1,0 +1,22 @@
+# Toaster
+
+Part of **Brassware**, our set of World of Warcraft addons (Almanac, Atelier, Brassware, Halo, Swatch, Tally, Toaster). With the Brassware addon installed, this addon's
+minimap button is shown in its flyout instead of on the minimap's rim.
+
+Sonner-style toast notifications at the top of the screen, with an API for other addons.
+
+`TOAST-STYLE.md` is the house style for a toast (what each hook says and how); `tools/lint-style.lua` checks the hooks against it.
+
+## Installing
+
+For the Forever client (interface 16001). Copy the `src` folder into the game's `Interface/AddOns` folder and name the
+copy `Toaster`.
+
+## Tests
+
+Offline, from the repository root: `lua5.1 tools/test_<name>.lua`. `wow-scripts/run_tests.sh` (the wow-scripts repository,
+with the repositories side by side) runs the tests of every addon.
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).
