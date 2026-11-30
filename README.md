@@ -9,8 +9,9 @@ Sonner-style toast notifications at the top of the screen, with an API for other
 
 ## Installing
 
-For the Forever client (interface 16001). Copy the `src` folder into the game's `Interface/AddOns` folder and name the
-copy `Toaster`.
+For the Forever client (interface 16001). Download `Toaster-<version>.zip` from the
+[latest release](https://github.com/csfh/toaster/releases/latest) and unzip it into the game's `Interface/AddOns` folder (the zip
+holds the `Toaster` folder). Or, from a checkout, copy `src` into `Interface/AddOns` and name the copy `Toaster`.
 
 ## Tests
 
