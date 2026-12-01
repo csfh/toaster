@@ -6,7 +6,8 @@ max_line_length = false
 
 -- Written by the addon: its SavedVariables, and the slash command and popup tables the client reads.
 globals = {
-    "ToastMixDB",
+    "ToasterDB",
+    "ToastMixDB", -- (the saved variable's old name, moved to ToasterDB at login)
     "SLASH_TOASTER1",
     "SlashCmdList",
     "StaticPopupDialogs",

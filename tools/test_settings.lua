@@ -1,7 +1,7 @@
 -- Offline test for the saved-file clean-up at login (Core.lua) and the settings page's fallback (Options.lua
 -- ns.openSettings), loaded with a stub game:
 --   lua5.1 tools/test_settings.lua        (from anywhere)
--- At login a PvP nameplate log left in ToastMixDB by an earlier build is dropped and the other saved keys stay. Without
+-- At login a PvP nameplate log left in ToasterDB by an earlier build is dropped and the other saved keys stay. Without
 -- the Settings API the page cannot open: /toaster prints one line saying so, with the commands.
 
 local here = (arg and arg[0] or ""):match("^(.*)/[^/]*$") or "."
@@ -48,22 +48,33 @@ check(login ~= nil, "Core waits for the login")
 ns.applyDisplay = function() end -- (the display is applied at login; not what this checks)
 
 local function logIn(db)
-    ToastMixDB = db
+    ToasterDB = db
     return pcall(login.scripts.OnEvent, login, "PLAYER_LOGIN")
 end
 
 check(logIn({ enemyLog = { "1.0 add enemy" }, enabled = true, hooks = { pvp = false }, options = {},
     records = { kills = 3 }, position = { x = 1, y = 2 } }), "login with an old enemyLog does not fail")
-is(ToastMixDB.enemyLog, nil, "the old enemyLog is dropped at login")
-is(ToastMixDB.hooks.pvp, false, "... and a hook's saved switch is kept")
-is(ToastMixDB.records.kills, 3, "... and the records are kept")
-is(ToastMixDB.position.x, 1, "... and the position is kept")
+is(ToasterDB.enemyLog, nil, "the old enemyLog is dropped at login")
+is(ToasterDB.hooks.pvp, false, "... and a hook's saved switch is kept")
+is(ToasterDB.records.kills, 3, "... and the records are kept")
+is(ToasterDB.position.x, 1, "... and the position is kept")
 
 check(logIn({ enemyLog = "not a table" }), "login with a damaged enemyLog does not fail")
-is(ToastMixDB.enemyLog, nil, "... and it is dropped")
+is(ToasterDB.enemyLog, nil, "... and it is dropped")
 
 check(logIn({}), "login with no enemyLog does not fail")
-is(ToastMixDB.enemyLog, nil, "... and there is still none")
+is(ToasterDB.enemyLog, nil, "... and there is still none")
+
+-- the saved variable's old name, ToastMixDB: moved over once
+ToastMixDB = { hooks = { pvp = false }, options = {}, records = { kills = 7 } }
+check(logIn(nil), "login with only the old saved file does not fail")
+is(ToasterDB.records and ToasterDB.records.kills, 7, "the old ToastMixDB moves to ToasterDB: records kept")
+is(ToasterDB.hooks.pvp, false, "... and a hook's saved switch")
+is(ToastMixDB, nil, "... and the old name is emptied")
+ToastMixDB = { hooks = {}, options = {}, records = { kills = 1 } }
+check(logIn({ hooks = {}, options = {}, records = { kills = 9 } }), "login with both does not fail")
+is(ToasterDB.records.kills, 9, "when ToasterDB already has data, it wins")
+is(ToastMixDB, nil, "... and the old name is still emptied")
 
 -- settings page: Options.lua needs the page helpers' label table, and nothing else at load
 local Page = { L = {} }
@@ -71,7 +82,7 @@ ns.Page = Page
 assert(loadfile(here .. "/../src/Options.lua"))("Toaster", ns)
 
 -- no Settings API: the fallback prints one line saying the page is not there, with the commands
-ToastMixDB = { hooks = {}, options = {} }
+ToasterDB = { hooks = {}, options = {} }
 printed = {}
 ns.openSettings()
 is(#printed, 1, "without the Settings API, openSettings prints one line")

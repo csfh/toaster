@@ -1,5 +1,5 @@
 -- Toaster's minimap button: the Gnomish toaster on the minimap's edge. Left-click opens the settings, right-click
--- clears every toast, drag moves it round the rim. Where it sits and whether it shows are kept in ToastMixDB.minimap;
+-- clears every toast, drag moves it round the rim. Where it sits and whether it shows are kept in ToasterDB.minimap;
 -- the settings page and /toaster minimap switch it on and off.
 --
 -- Brassware (optional): when it is installed, this button is registered with it and lives in its one minimap button
@@ -17,8 +17,8 @@ local button
 local grouped -- true once Brassware holds the button instead (join, below)
 
 local function db()
-    ToastMixDB.minimap = type(ToastMixDB.minimap) == "table" and ToastMixDB.minimap or {}
-    return ToastMixDB.minimap
+    ToasterDB.minimap = type(ToasterDB.minimap) == "table" and ToasterDB.minimap or {}
+    return ToasterDB.minimap
 end
 
 local function place()
@@ -129,16 +129,16 @@ local function join()
     return grouped
 end
 
-function ns.isMinimapButtonShown() return not (ToastMixDB and ToastMixDB.minimap and ToastMixDB.minimap.hide) end
+function ns.isMinimapButtonShown() return not (ToasterDB and ToasterDB.minimap and ToasterDB.minimap.hide) end
 
 function ns.setMinimapButtonShown(on)
-    if not ToastMixDB then return end
+    if not ToasterDB then return end
     db().hide = not on or nil
     if on and not button and not grouped and Minimap then create() end
     setShown(on)
 end
 
--- At login (Core.lua), once ToastMixDB is loaded.
+-- At login (Core.lua), once ToasterDB is loaded.
 function ns.createMinimapButton()
     if not Minimap or button or grouped then return end
     db()

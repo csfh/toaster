@@ -1,5 +1,5 @@
 -- Toaster hook "records": personal bests and milestones the game keeps no count of. Saved per character in
--- ToastMixDB.records.
+-- ToasterDB.records.
 --  * Each level: how long it took in played time, and how that compares ("your fastest since level 15").
 --  * Biggest loot: the most money from one loot window, when you beat your best (after 20 loots with money, so a new
 --    character's first coins are not each a record).
@@ -54,10 +54,10 @@ local function compare(times, level, seconds)
 end
 
 ToastMix.RegisterHook("records", function()
-    ToastMixDB.records = type(ToastMixDB.records) == "table" and ToastMixDB.records or {}
+    ToasterDB.records = type(ToasterDB.records) == "table" and ToasterDB.records or {}
     local key = characterKey()
-    local data = ToastMixDB.records[key] or {}
-    ToastMixDB.records[key] = data
+    local data = ToasterDB.records[key] or {}
+    ToasterDB.records[key] = data
     data.levelTimes = data.levelTimes or {}
     data.kills, data.items = data.kills or 0, data.items or 0
     data.life, data.bestLife, data.bestLoot = data.life or 0, data.bestLife or 0, data.bestLoot or 0

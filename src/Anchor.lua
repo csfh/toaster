@@ -1,6 +1,6 @@
 -- Toaster's position: where the stack hangs from. Unlocked (/toaster unlock, or "Unlock position" in the settings) a
 -- translucent box covers the top card's place with a sample toast under it: drag the box to move the stack, right-click
--- to put it back, Lock (or /toaster lock) to finish. The position is kept in ToastMixDB.position as the offset of the
+-- to put it back, Lock (or /toaster lock) to finish. The position is kept in ToasterDB.position as the offset of the
 -- stack's top centre from the top centre of the screen (screen units); unlocking itself is not saved.
 
 local _, ns = ...
@@ -14,7 +14,7 @@ local mover, unlocked, wantSample
 
 -- The saved position, or the default (centred, TOP_OFFSET below the top).
 local function position()
-    local p = ToastMixDB and ToastMixDB.position
+    local p = ToasterDB and ToasterDB.position
     if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then return p.x, p.y end
     return 0, ns.TOP_OFFSET
 end
@@ -32,7 +32,7 @@ local function place(x, y)
     ns.container:SetPoint("TOP", UIParent, "TOP", x / ns.scale(), y / ns.scale()) -- (offsets are in the container's own units)
 end
 
--- At login (Core.lua), once ToastMixDB is loaded.
+-- At login (Core.lua), once ToasterDB is loaded.
 function ns.applyAnchor()
     place(clamp(position()))
     if mover then mover:SetHeight(HEIGHT * ns.scale()) end -- (the box is about one card, at the cards' size)
@@ -45,11 +45,11 @@ local function follow(self)
 end
 
 local function save(x, y)
-    if ToastMixDB then ToastMixDB.position = { x = x, y = y } end
+    if ToasterDB then ToasterDB.position = { x = x, y = y } end
 end
 
 local function reset()
-    if ToastMixDB then ToastMixDB.position = nil end
+    if ToasterDB then ToasterDB.position = nil end
     place(position())
 end
 

@@ -6,7 +6,7 @@
 --   Display  where the stack hangs (Unlock / Lock, Reset position), how big the cards are, how long they stay, how
 --            many show in the stack, and the minimap button; a sample card shows while this tab is open
 --
--- Everything is applied as it is clicked and kept in ToastMixDB, each key by the file that owns it: hooks, options and
+-- Everything is applied as it is clicked and kept in ToasterDB, each key by the file that owns it: hooks, options and
 -- enabled (Core.lua), display and ui (this file), position (Anchor.lua), minimap (Minimap.lua), records
 -- (the Records hook).
 
@@ -101,8 +101,8 @@ local refresh
 local function muted(fs) fs:SetTextColor(MUTED[1], MUTED[2], MUTED[3]) end
 
 local function db()
-    ToastMixDB.ui = type(ToastMixDB.ui) == "table" and ToastMixDB.ui or {}
-    return ToastMixDB.ui
+    ToasterDB.ui = type(ToasterDB.ui) == "table" and ToasterDB.ui or {}
+    return ToasterDB.ui
 end
 
 --------------------------------------------------------------------------------
@@ -291,11 +291,11 @@ local function newSection(page, text, above, dx) -- (dx: the 4 px a check button
 end
 
 local function setDisplay(key, value)
-    ToastMixDB.display = type(ToastMixDB.display) == "table" and ToastMixDB.display or {}
+    ToasterDB.display = type(ToasterDB.display) == "table" and ToasterDB.display or {}
     local spec = ns.DISPLAY[key]
     -- on the slider's own steps (the thumb can land between them), and the default is stored as nothing
     value = math.floor((value - spec.min) / spec.step + 0.5) * spec.step + spec.min
-    ToastMixDB.display[key] = value ~= spec.default and value or nil
+    ToasterDB.display[key] = value ~= spec.default and value or nil
     ns.applyDisplay()
 end
 
@@ -446,7 +446,7 @@ local function createPanel()
 end
 
 function ns.registerSettings()
-    if not (Settings and Settings.RegisterCanvasLayoutCategory and ToastMixDB) then return end
+    if not (Settings and Settings.RegisterCanvasLayoutCategory and ToasterDB) then return end
     createPanel()
     category = Settings.RegisterCanvasLayoutCategory(panel, "Toaster")
     Settings.RegisterAddOnCategory(category)

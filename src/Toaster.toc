@@ -5,7 +5,7 @@
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\Toaster\Media\Toaster
 ## OptionalDeps: Atelier, Brassware
-## SavedVariables: ToastMixDB
+## SavedVariables: ToasterDB, ToastMixDB
 ## X-License: MIT
 
 Style.lua

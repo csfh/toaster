@@ -91,11 +91,11 @@ enter("scenario")
 check(toast.info("In a scenario") ~= nil, "in a scenario toasts show")
 
 -- the setting
-ToastMixDB = { hooks = {}, options = {} }
+ToasterDB = { hooks = {}, options = {} }
 enter("raid")
 is(toast.info("Paused"), nil, "in a raid with the default setting: paused")
 ns.setPauseInInstances(false)
-check(ToastMixDB.options.quietInstances == false, "the setting is saved as off")
+check(ToasterDB.options.quietInstances == false, "the setting is saved as off")
 check(toast.info("Not paused") ~= nil, "with the pause off, toasts show in a raid")
 toast.info("Up in a raid", { id = "keep" })
 enter("none"); enter("raid") -- entering again with the pause off clears nothing

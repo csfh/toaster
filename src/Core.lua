@@ -6,7 +6,7 @@
 --   ToastMix.dismiss(id)    ToastMix.dismiss()           one toast, or all of them
 --   ToastMix.RegisterHook(name, setupFn, info)           built-in (or other addons') toasts; info = { label=, description= }
 --                                                        for the settings panel. Switched on and off there (live), saved
---                                                        in ToastMixDB.hooks.
+--                                                        in ToasterDB.hooks.
 --
 -- opts: description (wraps; never cut off), icon (texture path, file ID or atlas name, or a list of them: the first
 -- the client has; nil = the type's icon, false = none), iconCoords ({l,r,t,b}), iconColor ({r,g,b} of the frame round
@@ -52,7 +52,7 @@ local REFIT_EVERY = 0.1     -- seconds between the passes that let a card grow t
 ns.WIDTH = WIDTH
 ns.TOP_OFFSET = TOP_OFFSET
 
--- The display settings (ToastMixDB.display, set on the settings page): size of the cards as a fraction of full size,
+-- The display settings (ToasterDB.display, set on the settings page): size of the cards as a fraction of full size,
 -- a multiplier on how long they stay, and how many cards show in the collapsed stack. A missing or odd value is the
 -- default, so the look is what it always was until someone changes it.
 local DISPLAY = {
@@ -66,7 +66,7 @@ ns.DISPLAY = DISPLAY
 
 function ns.display(key)
     local spec = DISPLAY[key]
-    local saved = ToastMixDB and ToastMixDB.display and ToastMixDB.display[key]
+    local saved = ToasterDB and ToasterDB.display and ToasterDB.display[key]
     if type(saved) ~= "number" or saved ~= saved then return spec.default end
     return math.max(spec.min, math.min(spec.max, saved))
 end
@@ -530,12 +530,12 @@ function ns.hookList()
     return result
 end
 
--- The master switch (ToastMixDB.enabled, on unless switched off): off, every hook is down whatever its own switch says,
+-- The master switch (ToasterDB.enabled, on unless switched off): off, every hook is down whatever its own switch says,
 -- and the hooks' own switches are kept, so on again brings back exactly what was on.
-function ns.isMasterEnabled() return not (ToastMixDB and ToastMixDB.enabled == false) end
+function ns.isMasterEnabled() return not (ToasterDB and ToasterDB.enabled == false) end
 
 -- A hook's own switch (what the page shows; whether it runs also needs the master).
-function ns.isHookEnabled(name) return not (ToastMixDB and ToastMixDB.hooks and ToastMixDB.hooks[name] == false) end
+function ns.isHookEnabled(name) return not (ToasterDB and ToasterDB.hooks and ToasterDB.hooks[name] == false) end
 
 local function applyHook(hook)
     if ns.isMasterEnabled() and ns.isHookEnabled(hook.name) then enable(hook) else disable(hook) end
@@ -543,14 +543,14 @@ end
 
 function ns.setHookEnabled(name, on)
     local hook = hookByName[name]
-    if not hook or not ToastMixDB then return end
-    ToastMixDB.hooks[name] = on and true or false
+    if not hook or not ToasterDB then return end
+    ToasterDB.hooks[name] = on and true or false
     applyHook(hook)
 end
 
 function ns.setMasterEnabled(on)
-    if not ToastMixDB then return end
-    ToastMixDB.enabled = on and true or false
+    if not ToasterDB then return end
+    ToasterDB.enabled = on and true or false
     for _, hook in ipairs(hooks) do applyHook(hook) end
 end
 
@@ -574,12 +574,12 @@ end
 
 -- Everything on the settings page back to what a fresh install has.
 function ns.resetAll()
-    if not ToastMixDB then return end
-    ToastMixDB.hooks, ToastMixDB.options = {}, {}
-    ToastMixDB.enabled, ToastMixDB.display, ToastMixDB.position = nil, nil, nil
+    if not ToasterDB then return end
+    ToasterDB.hooks, ToasterDB.options = {}, {}
+    ToasterDB.enabled, ToasterDB.display, ToasterDB.position = nil, nil, nil
     for key in pairs(lastShown) do lastShown[key] = nil end
     for _, hook in ipairs(hooks) do
-        ToastMixDB.hooks[hook.name] = true
+        ToasterDB.hooks[hook.name] = true
         applyHook(hook)
     end
     ns.applyDisplay()
@@ -607,15 +607,15 @@ function ns.touch(key)
 end
 
 -- Finer switches inside a hook (the XP minute summary, the gray item summary...), read when a toast is about to be
--- shown: ToastMixDB.options[key], on unless switched off. Switching one off closes the toasts made with option = key
+-- shown: ToasterDB.options[key], on unless switched off. Switching one off closes the toasts made with option = key
 -- (the ones that stay up, such as the enemies card, would otherwise be left with nobody to close them).
 function ns.option(key)
     if previewing then return true end -- (a sample shows whatever the finer switches say)
-    return not (ToastMixDB and ToastMixDB.options and ToastMixDB.options[key] == false)
+    return not (ToasterDB and ToasterDB.options and ToasterDB.options[key] == false)
 end
 function ns.setOption(key, on)
-    if not ToastMixDB then return end
-    ToastMixDB.options[key] = on and true or false
+    if not ToasterDB then return end
+    ToasterDB.options[key] = on and true or false
     if not on then
         for _, t in ipairs({ unpack(list) }) do
             if t.option == key then close(t, "manual") end
@@ -852,19 +852,23 @@ local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
 login:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    ToastMixDB = type(ToastMixDB) == "table" and ToastMixDB or {}
-    ToastMixDB.hooks = type(ToastMixDB.hooks) == "table" and ToastMixDB.hooks or {}
-    ToastMixDB.options = type(ToastMixDB.options) == "table" and ToastMixDB.options or {}
-    ToastMixDB.enemyLog = nil -- (the PvP nameplate log of an earlier build: no longer kept)
-    local version = tonumber(ToastMixDB.schema) or SCHEMA
+    -- The saved variable used to be ToastMixDB (the toc still lists it, so the game loads it). Its contents move to
+    -- ToasterDB once, unless ToasterDB already has some, and the old name is then emptied.
+    if type(ToastMixDB) == "table" and not (type(ToasterDB) == "table" and next(ToasterDB)) then ToasterDB = ToastMixDB end
+    ToastMixDB = nil
+    ToasterDB = type(ToasterDB) == "table" and ToasterDB or {}
+    ToasterDB.hooks = type(ToasterDB.hooks) == "table" and ToasterDB.hooks or {}
+    ToasterDB.options = type(ToasterDB.options) == "table" and ToasterDB.options or {}
+    ToasterDB.enemyLog = nil -- (the PvP nameplate log of an earlier build: no longer kept)
+    local version = tonumber(ToasterDB.schema) or SCHEMA
     for v = version, SCHEMA - 1 do
-        if migrations[v] then migrations[v](ToastMixDB) end
+        if migrations[v] then migrations[v](ToasterDB) end
     end
-    ToastMixDB.schema = math.max(version, SCHEMA)
+    ToasterDB.schema = math.max(version, SCHEMA)
     ns.atLogin = true -- hooks set up now are set up by the login, not by a switch in the settings
     for _, hook in ipairs(hooks) do
-        if ToastMixDB.hooks[hook.name] == nil then ToastMixDB.hooks[hook.name] = true end -- listed in the saved file
-        if ToastMixDB.enabled ~= false and ToastMixDB.hooks[hook.name] ~= false then enable(hook) end
+        if ToasterDB.hooks[hook.name] == nil then ToasterDB.hooks[hook.name] = true end -- listed in the saved file
+        if ToasterDB.enabled ~= false and ToasterDB.hooks[hook.name] ~= false then enable(hook) end
     end
     ns.atLogin = nil
     within(nil, ns.applyDisplay) -- (the cards' size, and where the stack hangs: Anchor.lua)
