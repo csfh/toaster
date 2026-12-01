@@ -123,11 +123,19 @@ ToastMix.RegisterHook("combat", function()
 
     -- Every buff the game lists now. Instance IDs are renewed on a full update, so the old ones just go (no "ended":
     -- the buff may well still be there, under its new ID).
+    -- The game RAISES an error ("Auras cannot be accessed when secret while tainted") for these calls when the player's
+    -- auras are secret (in combat, say), so they are asked inside a pcall: false means "cannot be read now".
+    local function auraAt(i)
+        local ok, aura = pcall(C_UnitAuras.GetAuraDataByIndex, "player", i, "HELPFUL")
+        return ok, aura
+    end
+
     local function rebuild()
         local seen = {}
         if C_UnitAuras and C_UnitAuras.GetAuraDataByIndex then
             for i = 1, 255 do
-                local aura = C_UnitAuras.GetAuraDataByIndex("player", i, "HELPFUL")
+                local ok, aura = auraAt(i)
+                if not ok then return end -- cannot be read now: what is watched stays as it is
                 if aura == nil then break end
                 local id = consider(aura)
                 if id ~= nil then seen[id] = true end
@@ -183,6 +191,8 @@ ToastMix.RegisterHook("combat", function()
                 showLow("mana", f, current, maximum)
             end
         end,
+        -- aura data is secret in combat: what changed meanwhile could not be read, so look at the buffs again after it
+        PLAYER_REGEN_ENABLED = function() rebuild(); checkEnchants() end,
         UNIT_AURA = function(unit, updateInfo)
             if unit ~= "player" then return end
             if type(updateInfo) ~= "table" or ns.readable(updateInfo) == nil then return end
@@ -191,7 +201,7 @@ ToastMix.RegisterHook("combat", function()
             if type(updated) == "table" and C_UnitAuras and C_UnitAuras.GetAuraDataByAuraInstanceID then
                 for _, id in ipairs(updated) do
                     id = ns.readable(id)
-                    if id ~= nil and tracked[id] then consider(C_UnitAuras.GetAuraDataByAuraInstanceID("player", id)) end
+                    if id ~= nil and tracked[id] then consider(select(2, pcall(C_UnitAuras.GetAuraDataByAuraInstanceID, "player", id))) end
                 end
             end
             local removed = ns.readable(updateInfo.removedAuraInstanceIDs)

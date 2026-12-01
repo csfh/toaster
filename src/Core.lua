@@ -47,6 +47,7 @@ local MAX_TOASTS = 20       -- beyond this the oldest is dismissed
 local DEFAULT_DURATION = 5
 local SLIDE = 20            -- enter and exit travel
 local SMOOTH = 14           -- easing speed
+local REFIT_EVERY = 0.1     -- seconds between the passes that let a card grow to text that wrapped taller than measured
 
 ns.WIDTH = WIDTH
 ns.TOP_OFFSET = TOP_OFFSET
@@ -92,6 +93,7 @@ local byId = {}
 local nextId = 0
 local hovered = false
 local clock = 0
+local refitIn = 0 -- seconds until the next pass that refits the cards (REFIT_EVERY)
 
 -- How long a toast stays: its own duration (or the default) times the display setting; 0 (stays until dismissed) and a
 -- countdown (its deadline is someone else's) are never scaled.
@@ -115,6 +117,7 @@ local function relayout()
     -- fanned out, every card shows all its text; stacked, each shows the first lines
     for _, t in ipairs(active) do
         t.height = t.frame:SetExpanded(hovered) or t.height
+        t.refitSoon = true
     end
     local frontHeight = n > 0 and active[1].height or 0
     local y, extent = 0, 0
@@ -194,6 +197,9 @@ end
 local function onUpdate(_, dt)
     dt = math.min(dt or 0, 0.1)
     clock = clock + dt
+    refitIn = refitIn - dt
+    local refitDue = refitIn <= 0 -- the periodic pass: text that wraps late is caught within REFIT_EVERY
+    if refitDue then refitIn = REFIT_EVERY end
     local refit = false -- a card whose text drew taller than measured, and grew
 
     local over = container:IsMouseOver()
@@ -218,7 +224,15 @@ local function onUpdate(_, dt)
             if (t == running and not hovered) or t.countdown then
                 local duration = effectiveDuration(t)
                 if duration > 0 then
-                    t.remaining = t.remaining - dt
+                    if t.countdown and GetTime then
+                        -- a countdown follows the clock, not the frames (dt is clamped: a hitch or a loading screen
+                        -- would take 0.1 s off a deadline that is someone else's)
+                        local now = GetTime()
+                        t.deadline = t.deadline or (now + t.remaining)
+                        t.remaining = t.deadline - now
+                    else
+                        t.remaining = t.remaining - dt
+                    end
                     if t.remaining <= 0 then
                         if t.hold and t.countdown then t.remaining = 0 else close(t, "auto") end
                     end
@@ -234,6 +248,7 @@ local function onUpdate(_, dt)
                     if ok and type(text) == "string" then
                         t.description = text ~= "" and text or nil
                         local height = t.frame:SetDescription()
+                        t.refitSoon = true
                         if height ~= t.height then t.height = height; refit = true end
                     elseif not ok then
                         t.describe = nil -- a broken describer is reported once, then the text stays as it is
@@ -247,14 +262,18 @@ local function onUpdate(_, dt)
         t.cs = settle(t.cs, t.ts, factor)
         t.ca = settle(t.ca, t.ta, factor)
         local f = t.frame
-        if not t.leaving then
+        if not t.leaving and (refitDue or t.refitSoon) then
+            t.refitSoon = nil
             local grown = f:Refit()
             if grown then t.height = grown; refit = true end
         end
-        f:SetScale(math.max(t.cs, 0.1))
-        f:SetAlpha(t.ca)
-        f:ClearAllPoints()
-        f:SetPoint("TOP", container, "TOP", 0, t.cy / math.max(t.cs, 0.1))
+        if t.cy ~= t.laidY or t.cs ~= t.laidS or t.ca ~= t.laidA then -- a settled card is not laid out again
+            t.laidY, t.laidS, t.laidA = t.cy, t.cs, t.ca
+            f:SetScale(math.max(t.cs, 0.1))
+            f:SetAlpha(t.ca)
+            f:ClearAllPoints()
+            f:SetPoint("TOP", container, "TOP", 0, t.cy / math.max(t.cs, 0.1))
+        end
     end
     if refit then relayout() end
     -- remove the faded-out ones (a copy: removing changes the list)
@@ -303,7 +322,9 @@ local function apply(t, opts)
     if opts.describe ~= nil then t.describe = type(opts.describe) == "function" and opts.describe or nil end
     if opts.option ~= nil then t.option = type(opts.option) == "string" and opts.option or nil end
     t.height = t.frame:SetContent(t)
+    t.refitSoon = true
     t.remaining = effectiveDuration(t)
+    t.deadline = nil -- (a countdown's real-time end is set again at the next frame)
     t.describedSecond = nil -- (a restarted countdown writes its text afresh)
 end
 
@@ -316,8 +337,64 @@ local function raise(t)
     table.insert(list, 1, t)
 end
 
+-- Raids and battlegrounds: no toasts there (the player has enough to watch). `quiet` is whether the player is in such an
+-- instance now, kept by the events below; the setting `quietInstances` (a finer switch, on unless switched off) says whether
+-- that silences the toasts. The hooks keep running (their counts, such as the session's, stay right), only the cards are not
+-- made, and the Test button still shows its samples.
+local quiet = false
+
+local function instanceQuiet()
+    if not IsInInstance then return false end
+    local _, kind = IsInInstance()
+    return kind == "raid" or kind == "pvp"
+end
+
+-- (asked of the game each time rather than from `quiet`: a hook that handles the same event first, on leaving a raid, is
+-- not silenced by a flag that has not been updated yet)
+-- (the position sample, which the Unlock switch and the Display tab show, is the one card that is made there too)
+local SAMPLE_ID = "anchor"
+ns.SAMPLE_ID = SAMPLE_ID
+local function silenced(opts)
+    if previewing or not ns.option("quietInstances") then return false end
+    if type(opts) == "table" and opts.id == SAMPLE_ID then return false end
+    return instanceQuiet()
+end
+
+-- Every card up goes, but the position sample.
+local function dismissAllButSample()
+    for _, t in ipairs({ unpack(list) }) do
+        if t.id ~= SAMPLE_ID then close(t, "manual") end
+    end
+end
+
+local function refreshQuiet()
+    local now = instanceQuiet()
+    if now and not quiet and ns.option("quietInstances") then dismissAllButSample() end -- what is up goes as the fight starts
+    quiet = now
+end
+
+local zone = CreateFrame("Frame")
+zone:RegisterEvent("PLAYER_ENTERING_WORLD")
+zone:RegisterEvent("ZONE_CHANGED_NEW_AREA")
+zone:SetScript("OnEvent", refreshQuiet)
+
+-- The settings page: pause toasts in raids and battlegrounds (on unless switched off).
+function ns.setPauseInInstances(on)
+    ns.setOption("quietInstances", on)
+    if on and quiet then dismissAllButSample() end
+end
+
 -- toastType nil = the plain toast(): a new one is "default", an update keeps the type it has.
 local function show(toastType, message, opts)
+    if silenced(opts) then
+        -- no card, so nothing will ever dismiss it: the hook's burst count (a loot stack, an xp total) is told it is over,
+        -- or the first toast after the raid would add up everything gained in it
+        if type(opts) == "table" and type(opts.onDismiss) == "function" then
+            local ok, err = pcall(opts.onDismiss, opts.id)
+            if not ok then geterrorhandler()(err) end
+        end
+        return nil
+    end
     opts = type(opts) == "table" and opts or {}
     local id = opts.id
     if id == nil then nextId = nextId + 1; id = "toast" .. nextId end
@@ -573,12 +650,16 @@ function ns.pattern(format)
     return "^" .. pattern .. "$"
 end
 
+-- The captures of a pcall(string.match, ...) that worked; nothing when it failed.
+local function captures(ok, ...)
+    if ok then return ... end
+end
+
 -- string.match that tolerates secret or missing text.
 function ns.match(text, pattern)
     if type(text) ~= "string" or not pattern then return end
     if issecretvalue and issecretvalue(text) then return end
-    local result = { pcall(string.match, text, pattern) }
-    if result[1] then return unpack(result, 2) end
+    return captures(pcall(string.match, text, pattern))
 end
 
 -- One frame listening for the given events ({ EVENT = function(...) }); events this client lacks are skipped.
@@ -744,6 +825,9 @@ function ns.hex(c)
     return string.format("|cff%02x%02x%02x", (c[1] or 1) * 255, (c[2] or 1) * 255, (c[3] or 1) * 255)
 end
 
+-- The /toaster commands, as the help line and the settings page's fallback print them.
+ns.commandHelp = "/toaster clear - dismiss every toast; /toaster unlock, lock, reset - move the stack; /toaster minimap - show or hide the minimap button"
+
 SLASH_TOASTER1 = "/toaster"
 SlashCmdList.TOASTER = function(msg)
     msg = (msg or ""):lower():match("^%s*(.-)%s*$")
@@ -756,8 +840,13 @@ SlashCmdList.TOASTER = function(msg)
         ns.setMinimapButtonShown(not ns.isMinimapButtonShown())
         print("|cff55ff55Toaster|r minimap button " .. (ns.isMinimapButtonShown() and "shown" or "hidden; /toaster minimap brings it back"))
     elseif ns.openSettings then ns.openSettings() -- (Options.lua)
-    else print("|cff55ff55Toaster|r /toaster clear - dismiss every toast; /toaster unlock, lock, reset - move the stack; /toaster minimap - show or hide the minimap button") end
+    else print("|cff55ff55Toaster|r " .. ns.commandHelp) end
 end
+
+-- The saved file's shape: `schema` is its version (a file from before the key is version 1). migrations[v] reshapes a
+-- version v file into v + 1, in order, and runs once: the file is then stamped with the current version. None yet.
+local SCHEMA = 1
+local migrations = {}
 
 local login = CreateFrame("Frame")
 login:RegisterEvent("PLAYER_LOGIN")
@@ -766,6 +855,12 @@ login:SetScript("OnEvent", function(self)
     ToastMixDB = type(ToastMixDB) == "table" and ToastMixDB or {}
     ToastMixDB.hooks = type(ToastMixDB.hooks) == "table" and ToastMixDB.hooks or {}
     ToastMixDB.options = type(ToastMixDB.options) == "table" and ToastMixDB.options or {}
+    ToastMixDB.enemyLog = nil -- (the PvP nameplate log of an earlier build: no longer kept)
+    local version = tonumber(ToastMixDB.schema) or SCHEMA
+    for v = version, SCHEMA - 1 do
+        if migrations[v] then migrations[v](ToastMixDB) end
+    end
+    ToastMixDB.schema = math.max(version, SCHEMA)
     ns.atLogin = true -- hooks set up now are set up by the login, not by a switch in the settings
     for _, hook in ipairs(hooks) do
         if ToastMixDB.hooks[hook.name] == nil then ToastMixDB.hooks[hook.name] = true end -- listed in the saved file

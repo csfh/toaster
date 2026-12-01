@@ -7,8 +7,8 @@
 --            many show in the stack, and the minimap button; a sample card shows while this tab is open
 --
 -- Everything is applied as it is clicked and kept in ToastMixDB, each key by the file that owns it: hooks, options and
--- enabled (Core.lua), display and ui (this file), position (Anchor.lua), minimap (Minimap.lua), records and enemyLog
--- (the Records and PvP hooks).
+-- enabled (Core.lua), display and ui (this file), position (Anchor.lua), minimap (Minimap.lua), records
+-- (the Records hook).
 
 local _, ns = ...
 local Page = ns.Page
@@ -277,9 +277,9 @@ end
 -- The Display tab
 --------------------------------------------------------------------------------
 
-local function newSection(page, text, above)
+local function newSection(page, text, above, dx) -- (dx: the 4 px a check button sits left of the column)
     local title = page:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
-    if above then title:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -L.GROUP)
+    if above then title:SetPoint("TOPLEFT", above, "BOTTOMLEFT", dx or 0, -L.GROUP)
     else title:SetPoint("TOPLEFT", page, "TOPLEFT", 0, 0) end
     title:SetText(text)
     local rule = page:CreateTexture(nil, "ARTWORK")
@@ -329,7 +329,7 @@ local function buildDisplay(page)
             local spec = ns.DISPLAY[def.key]
             local slider = Page.slider(row, 300, spec, def.format, function(value) setDisplay(def.key, value) end)
             slider:SetPoint("LEFT", label, "RIGHT", L.GAP, 0)
-            Page.tooltip(row, def.label, def.tip)
+            Page.tooltip(slider.hover, def.label, def.tip)
             sliders[def.key] = slider
             previous = row
         end
@@ -338,7 +338,13 @@ local function buildDisplay(page)
     local last = sliderRows(SLIDERS, newSection(page, "Appearance", help))
     local previous = sliderRows(REPEATS, newSection(page, "Repeats", last))
 
-    local minimapRule = newSection(page, "Minimap", previous)
+    local quietRule = newSection(page, "Raids and battlegrounds", previous)
+    checks.quiet = Page.check(page, "Pause toasts in raids and battlegrounds",
+        "No toasts while you are inside a raid or a battleground instance; they come back when you leave. Toasts already up are cleared as you enter. The Test buttons still show their samples.")
+    checks.quiet:SetPoint("TOPLEFT", quietRule, "BOTTOMLEFT", -4, -L.GAP)
+    checks.quiet:SetScript("OnClick", function(self) ns.setPauseInInstances(self:GetChecked()) end)
+
+    local minimapRule = newSection(page, "Minimap", checks.quiet, 4)
     checks.minimap = Page.check(page, "Show the minimap button", -- (Minimap.lua)
         "The toaster on the minimap's edge. Left-click opens these settings, right-click clears every toast, drag to move it.")
     checks.minimap:SetPoint("TOPLEFT", minimapRule, "BOTTOMLEFT", -4, -L.GAP)
@@ -365,6 +371,7 @@ function refresh()
     end
     for key, slider in pairs(sliders) do slider:Set(ns.display(key)) end
     if checks.minimap then checks.minimap:SetChecked(ns.isMinimapButtonShown()) end
+    if checks.quiet then checks.quiet:SetChecked(ns.option("quietInstances")) end
     local text = ns.isUnlocked() and "Lock position" or "Unlock position"
     for _, b in pairs(unlockButtons) do b:SetText(text) end
 end
@@ -448,5 +455,7 @@ end
 function ns.openSettings()
     if category and Settings and Settings.OpenToCategory then
         Settings.OpenToCategory(category:GetID())
+    else
+        print("|cff55ff55Toaster|r the settings page is not available on this client. " .. ns.commandHelp)
     end
 end

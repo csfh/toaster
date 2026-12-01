@@ -104,7 +104,8 @@ ToastMix.RegisterHook("social", function()
         end,
         GROUP_ROSTER_UPDATE = function()
             local now = roster()
-            if members then
+            -- joining or leaving a group yourself is not news about each member (the roster is empty on one side)
+            if members and next(members) ~= nil and next(now) ~= nil then
                 for name, m in pairs(now) do
                     if not members[name] then showMember(name, m.class, m.level, true) end
                 end

@@ -16,7 +16,10 @@ local ICONS, COLORS = ns.Style.ICONS, ns.Style.COLORS
 local function xpColor(rested) return (rested and rested > 0) and COLORS.rested or COLORS.xp end
 
 local function showXPGain(total, last, current, maximum, level, rested, onGone)
-    if not ns.option("xpGain") then return end
+    if not ns.option("xpGain") then -- no card, so the burst count is over
+        if onGone then onGone() end
+        return
+    end
     local remaining = maximum - current
     local more = last > 0 and math.ceil(remaining / last) or nil
     toast.info("+" .. ns.commas(total) .. " " .. ns.title("xp"), {
@@ -59,7 +62,10 @@ local function honorIcon()
 end
 
 local function showHonorGain(total, current, maximum, level, onGone)
-    if not ns.option("xpGain") then return end
+    if not ns.option("xpGain") then -- no card, so the burst count is over
+        if onGone then onGone() end
+        return
+    end
     toast.info("+" .. ns.commas(total) .. " " .. ns.title("honor"), {
         id = "honor", duration = 4, badge = level, onDismiss = onGone, onAutoClose = onGone, icon = honorIcon(),
         progress = maximum > 0 and current / maximum or nil,

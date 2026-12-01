@@ -76,7 +76,7 @@ local function showItem(link, itemID, q, total, onGone)
     if not description then -- not cached yet: fill in the details once the client has them
         ns.after(0.6, function()
             local later, laterLevel = describe(link, total)
-            if later then ToastMix.update(id, { description = later, badge = laterLevel or false }) end
+            if later then ToastMix.update(id, { description = later, badge = laterLevel }) end
         end)
     end
 end

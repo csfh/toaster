@@ -42,7 +42,7 @@ end
 -- once there are a few to compare with.
 local function compare(times, level, seconds)
     local known = 0
-    for l, s in pairs(times) do if l < level then known = known + 1 end end
+    for l in pairs(times) do if l < level then known = known + 1 end end
     for l = level - 1, 1, -1 do
         local s = times[l]
         if s and s <= seconds then

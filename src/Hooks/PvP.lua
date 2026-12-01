@@ -96,7 +96,7 @@ ToastMix.RegisterHook("pvp", function()
         local opts = {
             id = "enemies", duration = 0, option = "enemies",
             icon = icon or ENEMY_ICON, iconCoords = coords, iconColor = (ns.classColor(newest.class)),
-            badge = #list > 1 and tostring(#list) or nil, description = table.concat(lines, "\n\n"), -- (a blank line between players)
+            badge = #list > 1 and tostring(#list) or false, description = table.concat(lines, "\n\n"), -- (a blank line between players)
         }
         local title = #list == 1 and ns.title("enemy player nearby") or (#list .. " " .. ns.title("enemy players nearby"))
         if arrived then
@@ -109,43 +109,27 @@ ToastMix.RegisterHook("pvp", function()
         end
     end
 
-    -- TEMPORARY: what the nameplate events say, kept in ToastMixDB.enemyLog (last 120) to find why the wait fails in game
-    local function note(text)
-        if not ToastMixDB then return end
-        local log = type(ToastMixDB.enemyLog) == "table" and ToastMixDB.enemyLog or {}
-        ToastMixDB.enemyLog = log
-        log[#log + 1] = ("%.1f %s"):format(GetTime and GetTime() or 0, text)
-        if #log > 120 then table.remove(log, 1) end
-    end
-
     local function add(unit)
-        if suppressed or enemies[unit] then
-            note(("add %s ignored (%s)"):format(tostring(unit), suppressed and "suppressed" or "known"))
-            return
-        end
+        if suppressed or enemies[unit] then return end
         local e = readEnemy(unit)
-        if not e then note(("add %s unreadable"):format(tostring(unit))); return end
+        if not e then return end
         arrivals = arrivals + 1
         e.order = arrivals
         enemies[unit] = e
         -- someone who was just announced and comes back (out of nameplate range and in again) joins the card quietly:
         -- it is updated, not brought to the front or made anew (the "Same player again" wait)
         local held = ns.quiet("enemy:" .. e.name, "enemyAgain")
-        note(("add %s %s held=%s wait=%s option=%s"):format(tostring(unit), e.name, tostring(held),
-            tostring(ns.display("enemyAgain")), tostring(ns.option("enemies"))))
         render(ns.option("enemies") and not held)
     end
 
     local function remove(unit)
-        if not enemies[unit] then note(("remove %s unknown"):format(tostring(unit))); return end
-        note(("remove %s %s"):format(tostring(unit), enemies[unit].name))
+        if not enemies[unit] then return end
         ns.touch("enemy:" .. enemies[unit].name) -- (the wait runs from when they were last here)
         enemies[unit] = nil
         render(false)
     end
 
     local function rescan()
-        note("rescan")
         enemies = {}
         toast.dismiss("enemies")
         suppressed = inPvPInstance()
@@ -185,11 +169,13 @@ ToastMix.RegisterHook("pvp", function()
             elseif flagged and (not wasFlagged or (wasRunning and not running)) then
                 toast.warning(ns.title("pvp flagged"), {
                     id = "pvpflag", option = "pvpFlag", icon = flagIcon(), duration = 5,
+                    countdown = false, describe = false, -- (it may take over the "wears off" card: no countdown any more)
                     description = ns.hint("Enemy players can attack you"),
                 })
             elseif not flagged and wasFlagged then
                 toast.success(ns.title("no longer pvp flagged"), {
                     id = "pvpflag", option = "pvpFlag", icon = flagIcon(), duration = 4,
+                    countdown = false, describe = false, description = "", -- (it may take over the "wears off" card)
                 })
             end
         end

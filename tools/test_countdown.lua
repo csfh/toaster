@@ -103,5 +103,21 @@ local plain = cards[3]
 tick(2)
 is(plain.descriptions[#plain.descriptions], "fixed", "no describe: the text stays")
 
+-- with a game clock, a countdown follows the clock, not the (clamped) frame time: a hitch does not lose time
+do
+    local now = 5000
+    _G.GetTime = function() return now end
+    toast.warning("Clocked", { id = "clocked", countdown = true, hold = true, duration = 10, description = left(10), describe = left })
+    local clocked = cards[#cards]
+    ns.container.scripts.OnUpdate(ns.container, 0.05) -- the first frame sets the deadline
+    now = now + 4 -- a loading screen: four seconds on the clock, one clamped frame
+    ns.container.scripts.OnUpdate(ns.container, 3.95)
+    is(clocked.descriptions[#clocked.descriptions], "left 6s", "a hitch of four seconds takes four seconds off the countdown, not 0.1")
+    now = now + 20
+    ns.container.scripts.OnUpdate(ns.container, 0.05)
+    is(clocked.descriptions[#clocked.descriptions], "left 0s", "a held countdown past its end stays at 0, not negative")
+    _G.GetTime = nil
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

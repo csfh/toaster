@@ -6,7 +6,8 @@
 --   Page.button(parent, width, text)
 --   Page.check(parent, text, tooltip)   a checkbox with its label; :SetOn(enabled) greys it out (and its label)
 --   Page.slider(parent, width, spec, format, onChange)   the game's minimal slider with steppers; :Set(value) moves it
---                                       without calling onChange. spec = { min, max, step }, format(value) its label
+--                                       without calling onChange. spec = { min, max, step }, format(value) its label.
+--                                       :hover is the track, the frame that takes the mouse (for Page.tooltip)
 --   Page.tabbedBox(panel, defs, opts)   a strip of tabs on a framed box, one page per tab:
 --                                       tabs.strip (anchor it), tabs.box (anchor it), tabs.pages[key], tabs:Select(key),
 --                                       tabs:Current(). opts = { saved = fn, save = fn, onSelect = fn(key, page) }
@@ -74,6 +75,7 @@ function Page.slider(parent, width, spec, format, onChange)
                 if not quiet then onChange(value) end
             end, holder)
         end
+        holder.hover = slider.Slider or slider
         function holder:Set(value)
             quiet = true
             slider.Slider:SetValue(value)
@@ -91,6 +93,7 @@ function Page.slider(parent, width, spec, format, onChange)
         plain:SetScript("OnValueChanged", function(_, value)
             if not quiet then onChange(value) end
         end)
+        holder.hover = plain
         function holder:Set(value) quiet = true; plain:SetValue(value); quiet = false end
         function holder:SetOn(enabled) plain:SetEnabled(enabled and true or false) end
     end

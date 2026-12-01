@@ -75,7 +75,8 @@ if type(ns.matchGain) == "function" then
     is(ignored, nil, "the English fallback is not tried once the client has the string")
 
     _G.AWARD_ONCE = "Awarded %sx%d."
-    link, id, count = ns.matchGain("Awarded |Hitem:3:0|h[Z]|h|rx4.", { { "AWARD_ONCE", "nope %s." } }, "item")
+    local _
+    _, id, count = ns.matchGain("Awarded |Hitem:3:0|h[Z]|h|rx4.", { { "AWARD_ONCE", "nope %s." } }, "item")
     is(id, 3, "a name without MULTIPLE still finds the item")
     is(count, 1, "a name without MULTIPLE counts as one")
 

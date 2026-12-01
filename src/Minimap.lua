@@ -42,7 +42,7 @@ local function follow()
     local cx, cy = GetCursorPosition()
     local scale = Minimap:GetEffectiveScale()
     local dx, dy = cx / scale - mx, cy / scale - my
-    db().angle = math.deg((math.atan2 or math.atan)(dy, dx)) % 360
+    db().angle = math.deg(math.atan2(dy, dx)) % 360
     place()
 end
 

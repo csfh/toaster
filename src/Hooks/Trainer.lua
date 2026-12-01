@@ -61,7 +61,7 @@ ToastMix.RegisterHook("trainer", function()
             id = "trainer", duration = 0, icon = list[1].icon or ICON, badge = #list,
             description = ns.line(ns.field("Spells", table.concat(names, ", ")), ns.field("Cost", cost > 0 and ns.coins(cost) or "free"),
                 ns.field("You Have", not affordable and ns.coins(money) or nil)),
-            action = affordable and not learning and { label = "Learn All", onClick = buyNext } or nil,
+            action = affordable and not learning and { label = "Learn All", onClick = buyNext } or false,
         })
     end
 

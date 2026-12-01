@@ -117,8 +117,19 @@ ToastMix.RegisterHook("warnings", function()
     local durabilityLevel, bagLevel, ammoLevel = 0, 0, 0 -- 0 fine, 1 warned, 2 critical
 
     -- Ammo: only while the ammo slot holds some. When the last round is used the slot empties; that counts as out of
-    -- ammo only if the game says none of that ammo is left in the bags (not when you took it out yourself).
+    -- ammo only if the game says none of that ammo is left in the bags (not when you took it out yourself) and the
+    -- ranged slot still holds something that fires it (a bow, gun or crossbow: not a wand, a thrown weapon or nothing).
     local lastAmmo
+    local AMMO_WEAPONS = { [2] = true, [3] = true, [18] = true } -- weapon subclasses: bow, gun, crossbow
+    local function firesAmmo()
+        local ranged = GetInventoryItemID and GetInventoryItemID("player", INVSLOT_RANGED or 18)
+        if not ranged then return false end
+        local info = (C_Item and C_Item.GetItemInfoInstant) or GetItemInfoInstant
+        if not info then return true end -- a client that cannot say: the old behaviour
+        local _, _, _, _, _, class, subclass = info(ranged)
+        if not class then return true end -- (its data not loaded yet: not a reason to stay quiet)
+        return class == 2 and AMMO_WEAPONS[subclass] == true
+    end
     local function checkAmmo()
         if not (GetInventoryItemID and GetInventoryItemCount) then return end
         local slot = INVSLOT_AMMO or 0
@@ -127,7 +138,11 @@ ToastMix.RegisterHook("warnings", function()
             lastAmmo, count = id, GetInventoryItemCount("player", slot)
         elseif lastAmmo then
             local itemCount = C_Item and C_Item.GetItemCount or GetItemCount
-            if itemCount and itemCount(lastAmmo) == 0 then count = 0 end
+            if not firesAmmo() then
+                lastAmmo = nil -- no ammo weapon in hand: whatever is gone from the slot was not used up
+            elseif itemCount and itemCount(lastAmmo) == 0 then
+                count = 0
+            end
         end
         count = tonumber(ns.readable(count))
         if not count then return end

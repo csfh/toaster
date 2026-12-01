@@ -8,7 +8,7 @@ local _, ns = ...
 local HEIGHT = 80      -- the box: about one card
 local EDGE = 8         -- the stack keeps this far inside the screen's sides and top
 local SNAP = 10        -- within this of the centre line the stack snaps to it
-local SAMPLE_ID = "anchor"
+local SAMPLE_ID = ns.SAMPLE_ID or "anchor" -- (Core.lua)
 
 local mover, unlocked, wantSample
 

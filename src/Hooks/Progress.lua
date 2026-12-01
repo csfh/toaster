@@ -186,7 +186,9 @@ ToastMix.RegisterHook("progress", function()
     -- data is there by then); not when switched on mid-session: you know then
     if ns.atLogin then
         local reminded = false
-        ns.listen({ PLAYER_ENTERING_WORLD = function()
+        local listener
+        listener = ns.listen({ PLAYER_ENTERING_WORLD = function()
+            listener:UnregisterEvent("PLAYER_ENTERING_WORLD") -- once is all it does: stop listening
             if reminded then return end
             reminded = true
             local n = unspentTalents()

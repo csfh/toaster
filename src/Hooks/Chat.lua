@@ -81,6 +81,7 @@ ToastMix.RegisterHook("chat", function()
             if type(sender) ~= "string" or sender == "" or not ns.mentions(text, me) then return end
             local short = Ambiguate and Ambiguate(sender, "short") or sender
             if short == me then return end
+            guid = ns.readable(guid)
             local classFile = guid and GetPlayerInfoByGUID and select(2, GetPlayerInfoByGUID(guid)) or nil
             local _, hex = ns.classColor(classFile)
             local icon, coords = ns.classIcon(classFile)
@@ -97,6 +98,7 @@ ToastMix.RegisterHook("chat", function()
             sender = ns.readable(sender)
             if type(sender) ~= "string" or sender == "" then return end
             local short = Ambiguate and Ambiguate(sender, "short") or sender
+            guid = ns.readable(guid)
             local classFile = guid and GetPlayerInfoByGUID and select(2, GetPlayerInfoByGUID(guid)) or nil
             local _, hex = ns.classColor(classFile)
             local icon, coords = ns.classIcon(classFile)
