@@ -26,6 +26,8 @@ Swatch beside it, then restart the game.
 Offline, from the repository root: `lua5.1 tools/test_<name>.lua` for each test, `luajit tools/lint-style.lua` for the
 house style, and `luacheck .` for lint.
 
-## Licence
+## License
 
-MIT (see `LICENSE`).
+MIT. See [LICENSE](LICENSE). Copyright (c) 2026 Christoffer Hallas.
+
+If you send a pull request or other contribution, you agree to the [CLA](CLA.md).
